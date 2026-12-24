@@ -1,0 +1,610 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Computer Club Simulator</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 15px;
+  background: #10131b;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 600px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  font-size: 25px;
+  margin: 10px 0 20px;
+}
+
+h2 {
+  font-size: 19px;
+  margin-top: 0;
+}
+
+.card {
+  background: #1c2230;
+  border: 1px solid #30394c;
+  border-radius: 15px;
+  padding: 15px;
+  margin-bottom: 12px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat {
+  background: #252d3d;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.stat small {
+  color: #aab4c5;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.stat strong {
+  font-size: 18px;
+}
+
+button {
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: bold;
+  color: white;
+  background: #3478f6;
+  cursor: pointer;
+  width: 100%;
+  margin-top: 8px;
+}
+
+button:active {
+  opacity: 0.8;
+}
+
+.green {
+  background: #159957;
+}
+
+.red {
+  background: #c0392b;
+}
+
+.orange {
+  background: #d98218;
+}
+
+.menu {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+.menu button {
+  margin: 0;
+  background: #252d3d;
+  border: 1px solid #39465c;
+}
+
+.menu button.active {
+  background: #3478f6;
+  border-color: #3478f6;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.muted {
+  color: #aab4c5;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.progress {
+  background: #30394c;
+  height: 10px;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.progress div {
+  background: #20c779;
+  height: 100%;
+  width: 0%;
+  transition: width 0.3s;
+}
+
+.computers {
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 5px;
+}
+
+.computers::-webkit-scrollbar {
+  width: 6px;
+}
+
+.computers::-webkit-scrollbar-track {
+  background: #252d3d;
+  border-radius: 10px;
+}
+
+.computers::-webkit-scrollbar-thumb {
+  background: #64748b;
+  border-radius: 10px;
+}
+
+.pc {
+  background: #252d3d;
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.pc button {
+  width: auto;
+  min-width: 75px;
+  margin: 0;
+  padding: 9px;
+  font-size: 12px;
+}
+
+.pc-info {
+  min-width: 0;
+}
+
+.pc-info strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.pc-info small {
+  color: #aab4c5;
+}
+
+.footer {
+  text-align: center;
+  color: #718096;
+  font-size: 12px;
+  margin: 20px 0 10px;
+}
+
+@media (max-width: 350px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🖥️ Computer Club Simulator</h1>
+
+<div class="card">
+  <p class="muted" id="welcome">Добро пожаловать, владелец клуба!</p>
+
+  <div class="stats">
+    <div class="stat">
+      <small>💰 Деньги</small>
+      <strong id="money">5 000 000 ₸</strong>
+    </div>
+
+    <div class="stat">
+      <small>📅 Игровой день</small>
+      <strong id="day">1</strong>
+    </div>
+
+    <div class="stat">
+      <small>⭐ Репутация</small>
+      <strong id="rep">10</strong>
+    </div>
+
+    <div class="stat">
+      <small>🖥️ Компьютеры</small>
+      <strong id="pcsCount">3</strong>
+    </div>
+  </div>
+
+  <p class="muted">Уровень клуба: <strong id="level">1</strong></p>
+  <div class="progress">
+    <div id="repBar"></div>
+  </div>
+</div>
+
+<!-- Кнопка завершения дня теперь над меню -->
+<div class="card" style="text-align:center;padding:12px">
+  <button class="green" onclick="nextDay()" style="width:100%;margin:0">
+    🌙 Завершить рабочий день
+  </button>
+</div>
+
+<div class="menu">
+  <button class="active" onclick="showPage('club', this)">🏠 Мой клуб</button>
+  <button onclick="showPage('business', this)">📈 Бизнес</button>
+  <button onclick="showPage('rating', this)">🏆 Рейтинг</button>
+  <button onclick="showPage('about', this)">ℹ️ О проекте</button>
+</div>
+
+<!-- МОЙ КЛУБ -->
+<section id="club" class="page active">
+
+  <div class="card">
+    <h2>🖥️ Мои компьютеры</h2>
+    <p class="muted">
+      Управляй оборудованием своего компьютерного клуба.
+    </p>
+
+    <div class="computers" id="computers"></div>
+  </div>
+
+  <div class="card">
+    <h2>🏢 Информация о клубе</h2>
+    <p>Уровень клуба: <strong id="clubLevel">1</strong></p>
+    <p>Количество ПК: <strong id="clubPcs">3</strong></p>
+    <p>Репутация: <strong id="clubRep">10</strong></p>
+  </div>
+
+</section>
+
+<!-- БИЗНЕС -->
+<section id="business" class="page">
+
+  <div class="card">
+    <h2>🛒 Покупка оборудования</h2>
+    <p class="muted">
+      Покупай новые компьютеры, чтобы увеличить доход.
+    </p>
+
+    <p>🖥️ Новый компьютер — <strong>500 000 ₸</strong></p>
+    <button onclick="buyPC()">Купить компьютер</button>
+  </div>
+
+  <div class="card">
+    <h2>🏢 Улучшение клуба</h2>
+    <p class="muted">
+      Улучшай свой клуб, чтобы увеличить прибыль и репутацию.
+    </p>
+
+    <p>Стоимость улучшения: <strong>200 000 ₸</strong></p>
+    <button class="orange" onclick="upgradeClub()">Улучшить клуб</button>
+  </div>
+
+  <div class="card">
+    <h2>📊 Финансы</h2>
+    <p>Доход за день: <strong id="income">45 000 ₸</strong></p>
+    <p>Расходы за день: <strong id="expenses">11 000 ₸</strong></p>
+    <p>Прибыль: <strong id="profit">34 000 ₸</strong></p>
+  </div>
+
+</section>
+
+<!-- РЕЙТИНГ -->
+<section id="rating" class="page">
+
+  <div class="card">
+    <h2>🏆 Рейтинг владельцев</h2>
+    <p class="muted">
+      Пока рейтинг доступен только на этом устройстве.
+      Общий рейтинг игроков появится после подключения сервера.
+    </p>
+
+    <p>👤 Твой уровень: <strong id="ratingLevel">1</strong></p>
+    <p>⭐ Твоя репутация: <strong id="ratingRep">10</strong></p>
+    <p>🖥️ Твои компьютеры: <strong id="ratingPCs">3</strong></p>
+  </div>
+
+</section>
+
+<!-- О ПРОЕКТЕ -->
+<section id="about" class="page">
+
+  <div class="card">
+    <h2>ℹ️ Computer Club Simulator</h2>
+
+    <p class="muted">
+      Построй свою компьютерную империю с нуля!
+      Покупай ПК, развивай клуб, зарабатывай деньги
+      и стань настоящим магнатом игрового бизнеса.
+    </p>
+
+    <p>🎮 Версия игры: <strong>1.2</strong></p>
+    <p>💾 Сохранение: <strong>автоматическое</strong></p>
+
+    <button onclick="sendFeedback()">✉️ Оставить отзыв</button>
+    <button class="red" onclick="resetGame()">🗑️ Сбросить прогресс</button>
+  </div>
+
+</section>
+
+<div class="footer">
+  Computer Club Simulator © 2026
+</div>
+
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp
+  ? window.Telegram.WebApp
+  : null;
+
+if (tg) {
+  tg.ready();
+  tg.expand();
+
+  const user = tg.initDataUnsafe?.user;
+
+  if (user?.first_name) {
+    document.getElementById("welcome").textContent =
+      "Добро пожаловать, " + user.first_name + "!";
+  }
+}
+
+const SAVE_KEY = "ccs_save_v2";
+
+let game = {
+  money: 5000000,
+  day: 1,
+  rep: 10,
+  pcs: 3,
+  level: 1
+};
+
+function formatMoney(value) {
+  return Math.floor(value).toLocaleString("ru-RU") + " ₸";
+}
+
+function saveGame() {
+  localStorage.setItem(SAVE_KEY, JSON.stringify(game));
+}
+
+function loadGame() {
+  const saved = localStorage.getItem(SAVE_KEY);
+
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+
+      if (
+        typeof parsed.money === "number" &&
+        typeof parsed.day === "number" &&
+        typeof parsed.rep === "number" &&
+        typeof parsed.pcs === "number" &&
+        typeof parsed.level === "number"
+      ) {
+        game = parsed;
+      }
+    } catch (error) {
+      console.error("Ошибка загрузки сохранения:", error);
+    }
+  }
+}
+
+function calculateIncome() {
+  return game.pcs * 15000 * game.level;
+}
+
+function calculateExpenses() {
+  return 5000 + game.pcs * 2000;
+}
+
+function update() {
+  const pcs = document.getElementById("computers");
+  const savedScroll = pcs.scrollTop;
+
+  document.getElementById("money").textContent =
+    formatMoney(game.money);
+
+  document.getElementById("day").textContent = game.day;
+  document.getElementById("rep").textContent = game.rep;
+  document.getElementById("pcsCount").textContent = game.pcs;
+  document.getElementById("level").textContent = game.level;
+
+  document.getElementById("clubLevel").textContent = game.level;
+  document.getElementById("clubPcs").textContent = game.pcs;
+  document.getElementById("clubRep").textContent = game.rep;
+
+  document.getElementById("ratingLevel").textContent = game.level;
+  document.getElementById("ratingRep").textContent = game.rep;
+  document.getElementById("ratingPCs").textContent = game.pcs;
+
+  const income = calculateIncome();
+  const expenses = calculateExpenses();
+  const profit = income - expenses;
+
+  document.getElementById("income").textContent =
+    formatMoney(income);
+
+  document.getElementById("expenses").textContent =
+    formatMoney(expenses);
+
+  document.getElementById("profit").textContent =
+    formatMoney(profit);
+
+  document.getElementById("repBar").style.width =
+    Math.min(game.rep, 100) + "%";
+
+  pcs.innerHTML = "";
+
+  for (let i = 1; i <= game.pcs; i++) {
+    const item = document.createElement("div");
+    item.className = "pc";
+
+    item.innerHTML = `
+      <div class="pc-info">
+        <strong>🖥️ Компьютер №${i}</strong>
+        <small>Прибыль: ${formatMoney(15000 * game.level)} / день</small>
+      </div>
+      <button class="green" disabled>Работает</button>
+    `;
+
+    pcs.appendChild(item);
+  }
+
+  pcs.scrollTop = savedScroll;
+
+  saveGame();
+}
+
+function nextDay() {
+  const income = calculateIncome();
+  const expenses = calculateExpenses();
+  const profit = income - expenses;
+
+  game.money += profit;
+  game.day++;
+  game.rep++;
+
+  if (game.rep > 100) {
+    game.rep = 100;
+  }
+
+  update();
+
+  alert(
+    "🌙 Рабочий день завершён!\n\n" +
+    "💰 Доход: " + formatMoney(income) + "\n" +
+    "💸 Расходы: " + formatMoney(expenses) + "\n" +
+    "📈 Прибыль: " + formatMoney(profit)
+  );
+}
+
+function buyPC() {
+  const price = 500000;
+
+  if (game.pcs >= 1000) {
+    alert("Достигнут лимит компьютеров!");
+    return;
+  }
+
+  if (game.money < price) {
+    alert("Недостаточно денег!");
+    return;
+  }
+
+  game.money -= price;
+  game.pcs++;
+
+  update();
+
+  alert("🖥️ Новый компьютер успешно куплен!");
+}
+
+function upgradeClub() {
+  const price = 200000;
+
+  if (game.level >= 100) {
+    alert("Достигнут максимальный уровень клуба!");
+    return;
+  }
+
+  if (game.money < price) {
+    alert("Недостаточно денег!");
+    return;
+  }
+
+  game.money -= price;
+  game.level++;
+  game.rep = Math.min(100, game.rep + 5);
+
+  update();
+
+  alert("🏢 Клуб успешно улучшен!");
+}
+
+function showPage(pageId, button) {
+  document.querySelectorAll(".page").forEach(page => {
+    page.classList.remove("active");
+  });
+
+  document.getElementById(pageId).classList.add("active");
+
+  document.querySelectorAll(".menu button").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  button.classList.add("active");
+}
+
+function sendFeedback() {
+  const message = encodeURIComponent(
+    "Привет! Хочу оставить отзыв о Computer Club Simulator."
+  );
+
+  const url =
+    "https://t.me/share/url?url=" +
+    encodeURIComponent("https://t.me/") +
+    "&text=" + message;
+
+  if (tg) {
+    tg.openTelegramLink(url);
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(
+      "Привет! Хочу оставить отзыв о Computer Club Simulator."
+    );
+
+    alert("Текст отзыва скопирован!");
+  } else {
+    alert("Напиши отзыв в чате с разработчиком.");
+  }
+}
+
+function resetGame() {
+  const confirmed = confirm(
+    "Ты действительно хочешь удалить весь прогресс?"
+  );
+
+  if (!confirmed) return;
+
+  game = {
+    money: 5000000,
+    day: 1,
+    rep: 10,
+    pcs: 3,
+    level: 1
+  };
+
+  update();
+
+  alert("Прогресс сброшен!");
+}
+
+loadGame();
+update();
+</script>
+
+</body>
+</html>
